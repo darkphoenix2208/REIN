@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { Component, lazy, type ReactNode, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -9,8 +9,6 @@ import './styles.css';
 import { Layout } from './Layout';
 import { Demo } from './Demo';
 import { Approve } from './Approve';
-import { Ledger } from './Ledger';
-import { Mandate } from './Mandate';
 import { Author } from './Author';
 import { Proof } from './Proof';
 import { AttackLab } from './AttackLab';
@@ -18,6 +16,28 @@ import { Ops } from './Ops';
 import { Verify } from './Verify';
 import { Challenge } from './Challenge';
 import { Shop } from './Shop';
+
+// Keep the grid library off the initial demo path.
+const Ledger = lazy(async () => ({ default: (await import('./Ledger')).Ledger }));
+const Mandate = lazy(async () => ({ default: (await import('./Mandate')).Mandate }));
+
+class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section role="alert">
+        <p>This page could not load. Reload to try again.</p>
+        <button onClick={() => window.location.reload()}>Reload page</button>
+      </section>
+    );
+  }
+}
 
 function App() {
   const [p, setP] = useState(window.location.pathname);
@@ -51,7 +71,9 @@ function App() {
 
   return (
     <Layout mode={mode} currentPath={p}>
-      {page}
+      <PageBoundary key={p}>
+        <Suspense fallback={<p role="status">Loading page…</p>}>{page}</Suspense>
+      </PageBoundary>
     </Layout>
   );
 }
